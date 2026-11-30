@@ -1,0 +1,26 @@
+name: learn-efc
+services:
+  learn-efc:
+    image: node:24-bookworm-slim
+    container_name: learn-efc
+    restart: unless-stopped
+    init: true
+    user: '1000:1000'
+    working_dir: /srv/learn-efc/current
+    command: ['node', 'server.js']
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: '3000'
+    ports:
+      - '127.0.0.1:3001:3000'
+    volumes:
+      - /opt/learn-efc:/srv/learn-efc
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - reverse-proxy
+
+networks:
+  reverse-proxy:
+    external: true

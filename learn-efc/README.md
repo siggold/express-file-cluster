@@ -44,64 +44,46 @@ The deployment uses repository Actions secrets `LEARN_EFC_SSH_HOST`,
 is pinned in `deploy/known_hosts`; verify any replacement key before updating that file.
 No private key belongs in the repository.
 
-One-time server prerequisites for `ubuntu@130.210.62.210`:
+One-time server prerequisites for `opc@130.210.86.142`:
 
-- An x86_64 Ubuntu host with Node.js **24** available at `/opt/learn-efc-node/bin/node`, plus `curl`, `tar`, and Nginx.
-  Install Node.js from a trusted distribution and point `/opt/learn-efc-node` at that distribution's directory.
-  The current host uses `/opt/node-v24.22.2`. This dedicated runtime keeps the service
-  independent of Ubuntu's older `/usr/bin/node`, which an `apt install nodejs npm` can replace.
-  Check `/opt/learn-efc-node/bin/node --version` before deployment.
-- Passwordless `sudo` for the deployment user to restart/stop `learn-efc.service` and
-  inspect it with `systemctl cat`. The current Ubuntu user already has passwordless sudo.
-- The service and proxy configuration below. Run from the repository root on your computer
-  after installing Node.js on the server:
-
-```sh
-scp learn-efc/deploy/learn-efc.service learn-efc/deploy/nginx.conf learn-efc:/tmp/
-ssh learn-efc
-sudo ln -sfn /opt/node-v24.22.2 /opt/learn-efc-node
-sudo install -d -o ubuntu -g ubuntu /var/www/learn-efc/releases
-sudo chown ubuntu:ubuntu /var/www/learn-efc
-sudo install -m 644 /tmp/learn-efc.service /etc/systemd/system/learn-efc.service
-sudo install -m 644 /tmp/nginx.conf /etc/nginx/sites-available/learn-efc
-sudo ln -sfn /etc/nginx/sites-available/learn-efc /etc/nginx/sites-enabled/learn-efc
-sudo systemctl daemon-reload
-sudo systemctl enable learn-efc.service
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-The service starts on the first deployment; it listens on `127.0.0.1:3000`, behind Nginx.
-The supplied proxy bootstraps HTTP port 80 for `learn.expressfilecluster.com` and the
-server IP. Ensure the hosting firewall permits ports 80 and 443.
-
-For HTTPS, first add a Cloudflare DNS-only A record named `learn` pointing to
-`130.210.62.210`. Wait until public DNS resolves to this server, then issue the
-certificate on the server using [Certbot's Nginx instructions](https://certbot.eff.org/instructions?ws=nginx&os=snap):
+- An `aarch64` (ARM64) Linux host with Docker, Docker Compose v2+, `curl`, and `tar`, with the
+  deployment user (`opc`, UID/GID `1000:1000`) in the `docker` group so routine deployments need no
+  `sudo`. The build job runs on `ubuntu-24.04-arm` so the Next.js standalone bundle and its native
+  Linux glibc ARM64 libraries match the `node:24-bookworm-slim` container runtime.
+- A shared domain-based Caddy reverse proxy running in `/opt/reverse-proxy` on ports `80` and `443`,
+  attached to the external `reverse-proxy` Docker network, loading per-domain configs from
+  `/opt/reverse-proxy/sites/*.caddy`.
+- The app directory, Compose file, and site config below. Run from the repository root on your
+  computer:
 
 ```sh
-sudo snap install --classic certbot
-sudo /snap/bin/certbot --nginx -d learn.expressfilecluster.com --redirect
-sudo /snap/bin/certbot renew --dry-run
-sudo systemctl list-timers --all | grep certbot
+scp learn-efc/deploy/docker-compose.yml learn-efc/deploy/learn.expressfilecluster.com.caddy prashant:/tmp/
+ssh prashant
+docker network inspect reverse-proxy >/dev/null 2>&1 || docker network create reverse-proxy
+sudo install -d -o opc -g opc /opt/learn-efc /opt/learn-efc/releases /opt/reverse-proxy/sites
+install -m 644 /tmp/docker-compose.yml /opt/learn-efc/docker-compose.yml
+install -m 644 /tmp/learn.expressfilecluster.com.caddy /opt/reverse-proxy/sites/learn.expressfilecluster.com.caddy
+docker pull node:24-bookworm-slim
+docker exec reverse-proxy-caddy caddy reload --config /etc/caddy/Caddyfile
 ```
 
-Certbot configures HTTPS and the HTTP-to-HTTPS redirect. Its scheduled task renews
-the certificate automatically; the dry run verifies renewal. Keep DNS pointed to
-this server and port 80 reachable for validation. If enabling Cloudflare proxying
-later, use Full (strict) encryption after the origin certificate is verified.
+The `learn-efc` container starts on the first deployment; it listens on port `3000` inside the
+`reverse-proxy` Docker network (for Caddy) and publishes `127.0.0.1:3001` on the host for
+deployment health checks (avoiding port `3000`, which is used by another app on the same VPS).
+Ensure the hosting firewall permits ports `80` and `443`.
 
-Certbot manages the live Nginx TLS configuration. The checked-in `nginx.conf` is
-only the initial HTTP bootstrap: do not overwrite the live configuration with it
-after HTTPS is enabled. Routine app deployments restart the app service and leave
-the live Nginx configuration and certificates in place.
+For HTTPS, point the `learn.expressfilecluster.com` A record in Cloudflare to `130.210.86.142`
+(temporarily DNS-only while Caddy obtains its initial Let's Encrypt certificate). Caddy manages
+HTTPS, HTTP-to-HTTPS redirects, and automatic renewal automatically. Once the origin certificate is
+verified, Cloudflare proxying can be enabled with **Full (strict)** SSL/TLS encryption.
 
-Each deployment unpacks to `/var/www/learn-efc/releases/<commit>-<run>-<attempt>`, switches
-the `current` symlink, and restarts `learn-efc.service`. A failed startup or health check
-restores the previous release when one exists and fails the job. Deployments run one at
-a time and never cancel an active deployment. Old releases are retained for rollback;
-remove unused ones periodically, keeping the current and previous release.
-No dependencies are installed and no build runs on the server. Check logs with
-`sudo journalctl -u learn-efc.service -n 100`.
+Each deployment unpacks to `/opt/learn-efc/releases/<commit>-<run>-<attempt>`, atomically switches
+the relative `current` symlink, and recreates the `learn-efc` container with Docker Compose. A
+failed startup or health check restores the previous release when one exists and fails the job.
+Deployments run one at a time and never cancel an active deployment. Old releases are retained for
+rollback; remove unused ones periodically, keeping the current and previous release. No
+dependencies are installed and no build runs on the server. Check logs with
+`docker logs -n 100 learn-efc`.
 
 Keep the `learn-efc/` app and its deployment workflow versioned together so CI can
 build the same source that was reviewed.
