@@ -1,0 +1,3 @@
+learn.expressfilecluster.com {
+	reverse_proxy learn-efc:3000
+}
