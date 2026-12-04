@@ -91,7 +91,7 @@
 - [x] `efc generate middleware <name>`
 - [x] `efc routes` — print resolved route table
 - [x] `efc tasks` — list top-level `.ts`, `.js`, `.mts`, and `.mjs` tasks without importing them
-- [x] `efc doctor` — validate config, env vars, project setup
+- [x] `efc doctor` — validate project setup; optional database and JWT settings warn without failing, and only TypeScript projects require `tsconfig.json`
 - [ ] `efc db migrate / rollback / seed / studio` — Phase 2 (listed below)
 - [x] `efc --version` reads from `package.json` at runtime (was hardcoded `0.1.0`; fixed 2026-10-10)
 
