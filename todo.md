@@ -82,6 +82,8 @@
 
 ### 1.7 CLI (`efc`)
 
+- [x] Development startup loads `.env` from project paths with spaces.
+
 - [x] `efc start dev` — spawns `node --watch` with `tsx`
 - [x] `efc start prod` — runs `dist/index.js`
 - [x] `efc build prod` — type-check + `tsup`

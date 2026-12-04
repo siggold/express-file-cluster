@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { spawn, type ChildProcess } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import pc from 'picocolors';
 import { readEnvFile } from '../env.js';
 
@@ -113,7 +114,7 @@ function startDev(): void {
     // cluster default (`NODE_ENV === 'production'`) silently enables clustering
     // in what's supposed to be a single-process dev server.
     NODE_ENV: 'development',
-    NODE_OPTIONS: [process.env['NODE_OPTIONS'], `--import ${preloadPath}`]
+    NODE_OPTIONS: [process.env['NODE_OPTIONS'], `--import=${pathToFileURL(preloadPath).href}`]
       .filter(Boolean)
       .join(' '),
   };
