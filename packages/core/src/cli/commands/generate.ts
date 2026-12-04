@@ -1,3 +1,4 @@
+
 import { Command } from 'commander';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,21 +38,35 @@ export function generateCommand(): Command {
 function writeFile(filePath: string, content: string): void {
   const dir = path.dirname(filePath);
   fs.mkdirSync(dir, { recursive: true });
+
   if (fs.existsSync(filePath)) {
     console.error(pc.red(`File already exists: ${filePath}`));
     process.exit(1);
   }
+
   fs.writeFileSync(filePath, content, 'utf8');
   console.log(pc.green(`  created  ${path.relative(process.cwd(), filePath)}`));
 }
 
+const isTypeScript = () => fs.existsSync(path.join(process.cwd(), 'tsconfig.json'));
+
 function generateRoute(routePath: string): void {
   const cwd = process.cwd();
-  const filePath = path.join(cwd, 'src', 'api', `${routePath}.ts`);
-  const content = `import type { Request, Response } from 'express';
+  const ts = isTypeScript();
+  const filePath = path.join(cwd, 'src', 'api', `${routePath}.${ts ? 'ts' : 'js'}`);
+
+  const typeImports = ts
+    ? `import type { Request, Response } from 'express';
 import type { RouteMeta } from 'express-file-cluster';
 
-export const meta: RouteMeta = {
+`
+    : '';
+
+  const metaType = ts ? ': RouteMeta' : '';
+  const requestType = ts ? ': Request' : '';
+  const responseType = ts ? ': Response' : '';
+
+  const content = `${typeImports}export const meta${metaType} = {
   GET: {
     description: 'TODO: describe this endpoint.',
     request: {
@@ -85,56 +100,71 @@ export const meta: RouteMeta = {
   }
 };
 
-export const GET = async (req: Request, res: Response) => {
+export const GET = async (req${requestType}, res${responseType}) => {
   res.json({ message: 'OK' });
 };
 
-export const POST = async (req: Request, res: Response) => {
+export const POST = async (req${requestType}, res${responseType}) => {
   res.status(201).json({ message: 'Created' });
 };
 `;
 
   writeFile(filePath, content);
-  console.log(pc.cyan(`[EFC] Route scaffolded`));
+  console.log(pc.cyan('[EFC] Route scaffolded'));
 }
 
 function generateTask(name: string): void {
   const cwd = process.cwd();
-  const filePath = path.join(cwd, 'src', 'tasks', `${name}.ts`);
+  const ts = isTypeScript();
+  const filePath = path.join(cwd, 'src', 'tasks', `${name}.${ts ? 'ts' : 'js'}`);
 
-  const content = `import { defineTask } from 'express-file-cluster/tasks';
-
-interface ${name}Payload {
+  const typeDefinition = ts
+    ? `interface ${name}Payload {
   // TODO: define payload fields
 }
 
-export default defineTask<${name}Payload>(async (payload) => {
+`
+    : '';
+
+  const generic = ts ? `<${name}Payload>` : '';
+
+  const content = `import { defineTask } from 'express-file-cluster/tasks';
+
+${typeDefinition}export default defineTask${generic}(async (payload) => {
   // TODO: implement task logic
   console.log('[Task:${name}]', payload);
 });
 `;
 
   writeFile(filePath, content);
-  console.log(pc.cyan(`[EFC] Task scaffolded`));
+  console.log(pc.cyan('[EFC] Task scaffolded'));
 }
 
 function generateMiddleware(name: string): void {
   const cwd = process.cwd();
-  const filePath = path.join(cwd, 'src', 'middlewares', `${name}.ts`);
+  const ts = isTypeScript();
+  const filePath = path.join(cwd, 'src', 'middlewares', `${name}.${ts ? 'ts' : 'js'}`);
 
-  const content = `import type { Request, Response, NextFunction } from 'express';
+  const typeImport = ts
+    ? `import type { Request, Response, NextFunction } from 'express';
 
-export function ${name}(req: Request, res: Response, next: NextFunction): void {
+`
+    : '';
+
+  const parameters = ts
+    ? '(req: Request, res: Response, next: NextFunction): void'
+    : '(req, res, next)';
+
+  const content = `${typeImport}export function ${name}${parameters} {
   // TODO: implement middleware logic
   next();
 }
 `;
 
   writeFile(filePath, content);
-  console.log(pc.cyan(`[EFC] Middleware scaffolded`));
+  console.log(pc.cyan('[EFC] Middleware scaffolded'));
 }
 
-const isTypeScript = () => fs.existsSync(path.join(process.cwd(), 'tsconfig.json'));
 const snake = (name: string) =>
   name
     .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
@@ -152,9 +182,14 @@ function generateMigration(name: string): void {
     'migrations',
     `${stamp}_${snake(name)}.${ts ? 'ts' : 'js'}`,
   );
-  const typeImport = ts ? "import type { MigrationContext } from 'express-file-cluster';\n" : '';
+
+  const typeImport = ts
+    ? "import type { MigrationContext } from 'express-file-cluster';\n"
+    : '';
+
   const ctx = ts ? '{ db, engine }: MigrationContext' : '{ db, engine }';
   const ret = ts ? ': Promise<void>' : '';
+
   writeFile(
     filePath,
     `${typeImport}// import { User } from '../model/User.js';
@@ -170,14 +205,25 @@ export async function down(${ctx})${ret} {
 }
 `,
   );
+
   console.log(pc.cyan('[EFC] Migration scaffolded — run `efc db migrate`'));
 }
 
 function generateSeed(name: string): void {
   const ts = isTypeScript();
-  const filePath = path.join(process.cwd(), 'src', 'seeds', `${snake(name)}.${ts ? 'ts' : 'js'}`);
-  const typeImport = ts ? "import type { MigrationContext } from 'express-file-cluster';\n" : '';
+  const filePath = path.join(
+    process.cwd(),
+    'src',
+    'seeds',
+    `${snake(name)}.${ts ? 'ts' : 'js'}`,
+  );
+
+  const typeImport = ts
+    ? "import type { MigrationContext } from 'express-file-cluster';\n"
+    : '';
+
   const ctx = ts ? '{ engine }: MigrationContext' : '{ engine }';
+
   writeFile(
     filePath,
     `${typeImport}// import { User } from '../model/User.js';
@@ -188,5 +234,6 @@ export default async function seed(${ctx}) {
 }
 `,
   );
+
   console.log(pc.cyan('[EFC] Seed scaffolded — run `efc db seed`'));
 }
