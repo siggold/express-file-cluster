@@ -11,6 +11,12 @@
 
 ---
 
+## CLI follow-ups
+
+- [x] Generate valid TypeScript identifiers for hyphenated task and middleware names (#57).
+
+---
+
 ## Phase 0 — Design & Planning
 
 - [x] Define core API (`ignite()` options, route + task conventions)
