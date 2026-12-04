@@ -24,5 +24,5 @@ export function runCommand(): Command {
 function runTests(extraArgs: string[]): void {
   console.log(pc.cyan('[EFC] Running tests via Vitest…'));
   const child = spawn('npx', ['vitest', 'run', ...extraArgs], { stdio: 'inherit' });
-  child.on('exit', (code) => process.exit(code ?? 0));
+  child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
 }
