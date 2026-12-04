@@ -149,6 +149,8 @@ app code in `src/api/auth/<provider>/` + `src/lib/oauth`; there is NO framework 
 
 Implemented commands: `start dev|prod`, `build prod`, `run tests`, `generate route|task|middleware|migration|seed`, `db generate|migrate|rollback|status|sync|pull|seed|studio`, `import-prisma`, `routes`, `tasks` (+ `failed|retry|purge`), `doctor`, `--version`.
 
+`efc doctor` checks the environment and `.env`. Missing database or JWT settings are warnings, and JavaScript projects do not require `tsconfig.json`.
+
 `efc db generate [name] [--allow-drop] [--tighten] [--verify]` DOES exist: it replays the
 migrations into a throwaway schema/database, diffs the models against it and writes
 `src/migrations/<ts>_<name>.(ts|js)`. Flags: `efc db sync --dry-run --exit-code` (exit 2 on

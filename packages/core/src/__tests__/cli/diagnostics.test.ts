@@ -54,3 +54,91 @@ describe('efc tasks', () => {
     expect(names.sort()).toEqual(['JsTask', 'MjsTask', 'MtsTask', 'TsTask']);
   });
 });
+
+describe('efc doctor', () => {
+  let cwd: string;
+  const invalidProject = new Error('invalid project');
+
+  beforeEach(() => {
+    cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'efc-doctor-'));
+    fs.mkdirSync(path.join(cwd, 'src', 'api'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'package.json'), '{"type":"module"}');
+    vi.spyOn(process, 'cwd').mockReturnValue(cwd);
+    vi.stubEnv('DATABASE_URL', undefined);
+    vi.stubEnv('JWT_SECRET', undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    fs.rmSync(cwd, { recursive: true, force: true });
+  });
+
+  function runDoctor() {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => {
+      throw invalidProject;
+    });
+    const command = diagnosticsCommands().find((candidate) => candidate.name() === 'doctor')!;
+    return {
+      exit,
+      run: () => command.parseAsync([], { from: 'user' }),
+      output: () =>
+        log.mock.calls.map(([line]) => stripVTControlCharacters(String(line))).join('\n'),
+    };
+  }
+
+  it('allows JavaScript without a tsconfig, auth, or database', async () => {
+    fs.writeFileSync(path.join(cwd, 'src', 'index.js'), '');
+    fs.writeFileSync(path.join(cwd, 'src', 'types.d.ts'), '');
+    const doctor = runDoctor();
+
+    await doctor.run();
+
+    expect(doctor.exit).not.toHaveBeenCalled();
+    expect(doctor.output()).not.toContain('tsconfig.json');
+    expect(doctor.output()).toContain('!  DATABASE_URL set');
+    expect(doctor.output()).toContain('!  JWT_SECRET set');
+    expect(doctor.output()).toContain('Required checks passed');
+  });
+
+  it.each(['src/api/route.ts', 'src/api/route.mts', 'src/api/route.cts', 'index.ts'])(
+    'requires a tsconfig when %s is present',
+    async (source) => {
+      fs.writeFileSync(path.join(cwd, source), '');
+      const doctor = runDoctor();
+
+      await expect(doctor.run()).rejects.toBe(invalidProject);
+
+      expect(doctor.exit).toHaveBeenCalledWith(1);
+      expect(doctor.output()).toContain('✗  tsconfig.json exists');
+    },
+  );
+
+  it('accepts a TypeScript project and still reads config from .env', async () => {
+    fs.writeFileSync(path.join(cwd, 'src', 'index.ts'), '');
+    fs.writeFileSync(path.join(cwd, 'tsconfig.json'), '{}');
+    fs.writeFileSync(path.join(cwd, '.env'), 'DATABASE_URL=example\nJWT_SECRET=example\n');
+    const doctor = runDoctor();
+
+    await doctor.run();
+
+    expect(doctor.exit).not.toHaveBeenCalled();
+    expect(doctor.output()).toContain('✓  DATABASE_URL set');
+    expect(doctor.output()).toContain('✓  JWT_SECRET set');
+    expect(doctor.output()).toContain('All checks passed!');
+  });
+
+  it('fails when the package manifest or route directory is missing', async () => {
+    fs.rmSync(path.join(cwd, 'package.json'));
+    fs.rmSync(path.join(cwd, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, 'src'), 'not a directory');
+    const doctor = runDoctor();
+
+    await expect(doctor.run()).rejects.toBe(invalidProject);
+
+    expect(doctor.exit).toHaveBeenCalledWith(1);
+    expect(doctor.output()).toContain('✗  package.json exists');
+    expect(doctor.output()).toContain('✗  src/api directory exists');
+  });
+});
