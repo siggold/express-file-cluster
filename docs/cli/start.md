@@ -81,7 +81,7 @@ efc run tests
 
 **Behaviour:**
 
-- Invokes Vitest.
+- Invokes Vitest and returns its exit code. If a signal terminates Vitest, the command exits with status `1`.
 - Pass Vitest flags through directly:
 
 ```bash
