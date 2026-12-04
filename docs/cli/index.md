@@ -23,7 +23,7 @@ npm install --save-dev express-file-cluster
 | `efc start dev` | Development server — hot-reload, single process |
 | `efc start prod` | Production server — runs `dist/` with clustering |
 | `efc build prod` | Type-check + transpile `src/` to `dist/src/` |
-| `efc run tests` | Run tests via Vitest |
+| `efc run tests` | Run tests via Vitest and report interrupted runs as failures |
 | `efc add <item...>` | Copy features (auth, portals, billing, mailer…) into the app from the registry |
 | `efc list` / `efc view <item>` | List registry items / print an item's files |
 | `efc diff [item]` | Compare installed features with the registry |

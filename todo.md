@@ -85,7 +85,7 @@
 - [x] `efc start dev` — spawns `node --watch` with `tsx`
 - [x] `efc start prod` — runs `dist/index.js`
 - [x] `efc build prod` — type-check + `tsup`
-- [x] `efc run tests` — delegates to Vitest
+- [x] `efc run tests` — delegates to Vitest and reports signal termination as a failure
 - [x] `efc generate route <path>`
 - [x] `efc generate task <name>`
 - [x] `efc generate middleware <name>`
