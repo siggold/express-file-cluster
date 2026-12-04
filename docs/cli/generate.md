@@ -43,7 +43,9 @@ The path argument is relative to `src/api/`. Parent directories are created auto
 
 ## `efc generate task <name>`
 
-Creates a task module at `src/tasks/<name>.ts`.
+Creates a task module at `src/tasks/<name>.ts`. For example, `send-email` keeps
+`send-email.ts` as the filename and uses `SendEmailPayload` as the type. Use the
+original name when enqueuing the task.
 
 ```bash
 efc generate task SendEmail
@@ -73,7 +75,10 @@ The task is registered automatically when the app starts — no extra wiring req
 
 ## `efc generate middleware <name>`
 
-Creates a middleware module at `src/middlewares/<name>.ts`.
+Creates a middleware module at `src/middlewares/<name>.ts`. A name such as
+`rate-limit-by-ip` keeps `rate-limit-by-ip.ts` as the filename and exports
+`rateLimitByIp`. Invalid module names and reserved middleware identifiers are
+rejected before a file is written.
 
 ```bash
 efc generate middleware authorize

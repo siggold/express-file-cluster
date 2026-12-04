@@ -1,4 +1,4 @@
-import { Command } from 'commander';
+import { Command, InvalidArgumentError } from 'commander';
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
@@ -12,14 +12,16 @@ export function generateCommand(): Command {
     .action((routePath: string) => generateRoute(routePath));
 
   cmd
-    .command('task <name>')
+    .command('task')
+    .argument('<name>', 'Task filename', parseTaskName)
     .description('Scaffold a background task module')
-    .action((name: string) => generateTask(name));
+    .action((name: ModuleName) => generateTask(name));
 
   cmd
-    .command('middleware <name>')
+    .command('middleware')
+    .argument('<name>', 'Middleware filename', parseMiddlewareName)
     .description('Scaffold a middleware module')
-    .action((name: string) => generateMiddleware(name));
+    .action((name: ModuleName) => generateMiddleware(name));
 
   cmd
     .command('migration <name>')
@@ -98,17 +100,53 @@ export const POST = async (req: Request, res: Response) => {
   console.log(pc.cyan(`[EFC] Route scaffolded`));
 }
 
-function generateTask(name: string): void {
+type ModuleName = { name: string; identifier: string };
+
+const reservedBindings = new Set(
+  (
+    'await break case catch class const continue debugger default delete do else enum eval export ' +
+    'extends false finally for function if implements import in instanceof interface let new null ' +
+    'package private protected public return static super switch this throw true try typeof var ' +
+    'void while with yield arguments'
+  ).split(' '),
+);
+
+function moduleIdentifier(name: string): string {
+  if (!/^[$_\p{ID_Start}][$\p{ID_Continue}\u200c\u200d]*(?:-[$\p{ID_Continue}]+)*$/u.test(name)) {
+    throw new InvalidArgumentError('Use an identifier or a hyphenated name such as send-email.');
+  }
+  return name.replace(/-([$\p{ID_Continue}])/gu, (_, next: string) => next.toUpperCase());
+}
+
+function parseTaskName(name: string): ModuleName {
+  const identifier = moduleIdentifier(name);
+  return {
+    name,
+    identifier: name.includes('-')
+      ? identifier.replace(/^./u, (first) => first.toUpperCase())
+      : identifier,
+  };
+}
+
+function parseMiddlewareName(name: string): ModuleName {
+  const identifier = moduleIdentifier(name);
+  if (reservedBindings.has(identifier)) {
+    throw new InvalidArgumentError('Choose a different middleware name; this name is reserved.');
+  }
+  return { name, identifier };
+}
+
+function generateTask({ name, identifier }: ModuleName): void {
   const cwd = process.cwd();
   const filePath = path.join(cwd, 'src', 'tasks', `${name}.ts`);
 
   const content = `import { defineTask } from 'express-file-cluster/tasks';
 
-interface ${name}Payload {
+interface ${identifier}Payload {
   // TODO: define payload fields
 }
 
-export default defineTask<${name}Payload>(async (payload) => {
+export default defineTask<${identifier}Payload>(async (payload) => {
   // TODO: implement task logic
   console.log('[Task:${name}]', payload);
 });
@@ -118,13 +156,13 @@ export default defineTask<${name}Payload>(async (payload) => {
   console.log(pc.cyan(`[EFC] Task scaffolded`));
 }
 
-function generateMiddleware(name: string): void {
+function generateMiddleware({ name, identifier }: ModuleName): void {
   const cwd = process.cwd();
   const filePath = path.join(cwd, 'src', 'middlewares', `${name}.ts`);
 
   const content = `import type { Request, Response, NextFunction } from 'express';
 
-export function ${name}(req: Request, res: Response, next: NextFunction): void {
+export function ${identifier}(req: Request, res: Response, next: NextFunction): void {
   // TODO: implement middleware logic
   next();
 }
