@@ -62,6 +62,20 @@ function tasksCommand(): Command {
   });
 }
 
+function hasTypeScriptSource(cwd: string): boolean {
+  if (fs.statSync(path.join(cwd, 'index.ts'), { throwIfNoEntry: false })?.isFile()) return true;
+  const src = path.join(cwd, 'src');
+  return (
+    (fs.statSync(src, { throwIfNoEntry: false })?.isDirectory() ?? false) &&
+    fs
+      .readdirSync(src, { recursive: true, withFileTypes: true })
+      .some(
+        (entry) =>
+          entry.isFile() && /\.[cm]?ts$/.test(entry.name) && !/\.d\.[cm]?ts$/.test(entry.name),
+      )
+  );
+}
+
 function doctorCommand(): Command {
   return new Command('doctor')
     .description('Validate config, env vars, and project setup')
@@ -71,16 +85,21 @@ function doctorCommand(): Command {
       const hasEnvVar = (key: string): boolean =>
         Boolean(process.env[key]) || Boolean(envFileVars[key]);
 
-      const checks: { label: string; ok: boolean; hint?: string }[] = [
+      const hasTsConfig = fs.existsSync(path.join(cwd, 'tsconfig.json'));
+      const checks: { label: string; ok: boolean; hint?: string; optional?: boolean }[] = [
         {
           label: 'package.json exists',
           ok: fs.existsSync(path.join(cwd, 'package.json')),
         },
-        {
-          label: 'tsconfig.json exists',
-          ok: fs.existsSync(path.join(cwd, 'tsconfig.json')),
-          hint: 'Run `tsc --init` to create one',
-        },
+        ...(hasTsConfig || hasTypeScriptSource(cwd)
+          ? [
+              {
+                label: 'tsconfig.json exists',
+                ok: hasTsConfig,
+                hint: 'Run `tsc --init` to create one',
+              },
+            ]
+          : []),
         {
           label: 'src/api directory exists',
           ok: fs.existsSync(path.join(cwd, 'src', 'api')),
@@ -89,28 +108,36 @@ function doctorCommand(): Command {
         {
           label: 'DATABASE_URL set',
           ok: hasEnvVar('DATABASE_URL'),
-          hint: 'Add DATABASE_URL to .env',
+          hint: 'Set DATABASE_URL in .env if your app uses a database',
+          optional: true,
         },
         {
           label: 'JWT_SECRET set',
           ok: hasEnvVar('JWT_SECRET'),
-          hint: 'Add JWT_SECRET to .env (generate: openssl rand -hex 64)',
+          hint: 'Set JWT_SECRET in .env if your app uses token authentication',
+          optional: true,
         },
       ];
 
       console.log(pc.bold('\n  EFC Doctor\n'));
       let allOk = true;
+      let hasWarnings = false;
       for (const check of checks) {
-        const icon = check.ok ? pc.green('✓') : pc.red('✗');
+        const icon = check.ok ? pc.green('✓') : check.optional ? pc.yellow('!') : pc.red('✗');
         console.log(`  ${icon}  ${check.label}`);
         if (!check.ok) {
-          allOk = false;
+          if (check.optional) hasWarnings = true;
+          else allOk = false;
           if (check.hint) console.log(pc.dim(`       → ${check.hint}`));
         }
       }
       console.log();
       if (allOk) {
-        console.log(pc.green('  All checks passed!\n'));
+        console.log(
+          hasWarnings
+            ? pc.yellow('  Required checks passed with warnings.\n')
+            : pc.green('  All checks passed!\n'),
+        );
       } else {
         console.log(pc.yellow('  Some checks failed. Fix the issues above.\n'));
         process.exit(1);

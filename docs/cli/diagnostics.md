@@ -95,51 +95,28 @@ Validates your project setup and reports any problems.
 efc doctor
 ```
 
-**Checks performed:**
-
 | Check | What it validates |
 |---|---|
 | `package.json` exists | Project root has a `package.json` |
-| `tsconfig.json` exists | TypeScript config is present; hint: `tsc --init` |
+| `tsconfig.json` exists | Required if the project has a root `index.ts` or TypeScript source under `src/`. Declaration files alone do not require a config. |
 | `src/api` exists | Route directory is present |
-| `DATABASE_URL` set | `process.env.DATABASE_URL` is non-empty |
-| `JWT_SECRET` set | `process.env.JWT_SECRET` is non-empty |
+| `DATABASE_URL` set | Warns if unset; configure it only if needed by your app |
+| `JWT_SECRET` set | Warns if unset; configure it only if needed by your app |
 
-**Sample passing output:**
-
-```
-  EFC Doctor
-
-  ✓  package.json exists
-  ✓  tsconfig.json exists
-  ✓  src/api directory exists
-  ✓  DATABASE_URL set
-  ✓  JWT_SECRET set
-
-  All checks passed!
-```
-
-**Sample failing output:**
+For example, a JavaScript project with neither optional variable set reports:
 
 ```
   EFC Doctor
 
   ✓  package.json exists
-  ✓  tsconfig.json exists
   ✓  src/api directory exists
-  ✗  DATABASE_URL set
-       → Add DATABASE_URL to .env
-  ✗  JWT_SECRET set
-       → Add JWT_SECRET to .env (generate: openssl rand -hex 64)
+  !  DATABASE_URL set
+       → Set DATABASE_URL in .env if your app uses a database
+  !  JWT_SECRET set
+       → Set JWT_SECRET in .env if your app uses token authentication
 
-  Some checks failed. Fix the issues above.
+  Required checks passed with warnings.
 ```
 
-Exits with code `1` if any check fails.
-
-**Note:** `efc doctor` reads `DATABASE_URL` and `JWT_SECRET` from `process.env`. In development, source `.env` before running the command — or run it via `npm run dev` which loads `.env` automatically.
-
-```bash
-# Quick way to run doctor with .env loaded:
-source .env && efc doctor
-```
+The command reads both the current environment and `.env` in the project root.
+It exits with code `1` if a required check fails, or `0` if only optional warnings are present.
