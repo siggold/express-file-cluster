@@ -15,3 +15,6 @@ NEXT.md
 packages/mcp/NOTES.md
 memory.md
 CLAUDE.local.md
+# Personal agent tooling
+.agents/
+.claude/skills/
