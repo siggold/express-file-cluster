@@ -4,6 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { scanTasks } from '../../tasks/scanner.js';
 import { taskRegistry } from '../../tasks/index.js';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 describe('scanTasks', () => {
   let tmpDir: string;
@@ -55,4 +57,44 @@ describe('scanTasks', () => {
     await expect(scanTasks(tmpDir)).resolves.toBeUndefined();
     expect(taskRegistry.has('BrokenTask')).toBe(false);
   });
+
+    it.skipIf(!fs.existsSync(path.resolve(import.meta.dirname, '../../../dist/index.js')))(
+    'registers a task from a directory whose name contains # and spaces',
+    () => {
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'efc-tasks #2-'));
+      const tasksDir = path.join(root, 'tasks');
+      fs.mkdirSync(tasksDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(tasksDir, 'HashTask.mjs'),
+        `export default { handler: async () => {}, options: {}, name: '' };`,
+      );
+
+      try {
+        const indexUrl = pathToFileURL(
+          path.resolve(import.meta.dirname, '../../../dist/index.js'),
+        ).href;
+        const tasksUrl = pathToFileURL(
+          path.resolve(import.meta.dirname, '../../../dist/tasks/index.js'),
+        ).href;
+        const script = `
+          import { ignite } from ${JSON.stringify(indexUrl)};
+          import { taskRegistry } from ${JSON.stringify(tasksUrl)};
+          process.chdir(${JSON.stringify(root)});
+          const handle = await ignite({ port: 0, cluster: false, logging: false });
+          try {
+            console.log(JSON.stringify({ registered: taskRegistry.has('HashTask') }));
+          } finally {
+            await handle?.close();
+          }
+        `;
+        const out = execFileSync(process.execPath, ['--input-type=module'], {
+          input: script,
+          encoding: 'utf8',
+        });
+        expect(JSON.parse(out.trim())).toEqual({ registered: true });
+      } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
 });

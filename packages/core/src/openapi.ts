@@ -4,6 +4,7 @@ import path from 'node:path';
 import { scanDir } from './router/scan.js';
 import type { MountedRoute, Validator } from './types.js';
 import { schemaFor } from './router/validate.js';
+import { pathToFileURL } from 'node:url';
 
 export type JSONSchema = boolean | Record<string, unknown>;
 export interface OpenAPIOptions {
@@ -298,7 +299,7 @@ export async function generateOpenAPI(
       throw new Error('[EFC] OpenAPI apiDir must be an existing directory');
     routes = [];
     for (const route of scanDir(path.resolve(input))) {
-      const mod = (await import(route.filePath)) as Record<string, unknown>;
+      const mod = (await import(pathToFileURL(route.filePath).href)) as Record<string, unknown>;
       routes.push({
         ...route,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].filter(

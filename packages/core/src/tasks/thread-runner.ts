@@ -5,6 +5,7 @@ import { runWithContext } from '../context.js';
 import { Worker, workerData, parentPort, isMainThread } from 'node:worker_threads';
 import type { TaskDefinition } from '../types.js';
 import { enqueue, ENQUEUE_BRIDGE } from './index.js';
+import { pathToFileURL } from 'node:url';
 
 // `{ thread: true }` tasks run here, in a worker_thread. The task queue lives on the main
 // thread, so `enqueue()` inside the thread is bridged: the thread posts the call, the main
@@ -59,7 +60,7 @@ if (!isMainThread && parentPort && (workerData as { efcTask?: boolean })?.efcTas
 
   (async () => {
     try {
-      const mod = (await import(handlerPath)) as Record<string, unknown>;
+      const mod = (await import(pathToFileURL(handlerPath).href)) as Record<string, unknown>;
       const def = mod['default'] as TaskDefinition | undefined;
       if (!def || typeof def.handler !== 'function') {
         throw new Error(`[EFC] Thread runner: no valid task export in ${handlerPath}`);
