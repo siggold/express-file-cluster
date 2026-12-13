@@ -179,3 +179,6 @@ The task registry and enqueue implementation share process state across the pack
 Hardening: thread completion waits for pending bridge acknowledgments and terminates the owned isolate; any exit before completion rejects, including exit code 0. Ignore unrelated progress messages. pg-boss null send acknowledgments reject. Async file/global middleware and custom error handlers are promise-aware. Shutdown waits for all task drains before cache, then telemetry; failures aggregate and exit nonzero.
 
 Thread task progress messages are isolated from the internal completion/enqueue protocol by a per-worker token. Ordinary `parentPort.postMessage()` payloads cannot accidentally acknowledge a task or enqueue another one. This is protocol isolation, not a security sandbox for untrusted task code.
+
+For `efc generate task`, a hyphenated task filename keeps its original basename for registration
+and enqueue calls. Only the generated payload type uses PascalCase.

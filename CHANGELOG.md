@@ -6,6 +6,7 @@ mirrors this file — see `AGENTS.md` §5.
 
 ## Unreleased
 
+- Fix task and middleware scaffolding for hyphenated names while preserving their filenames.
 - Fix `efc start dev` failing to load `.env` when the project path contains spaces.
 
 ## 0.12.1 — 2026-11-20
