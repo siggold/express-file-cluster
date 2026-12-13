@@ -1,5 +1,9 @@
 # Contributing
 
+Thanks for helping build express-file-cluster! If the project is useful to you, please
+⭐ [star the repository](https://github.com/siggold/express-file-cluster). It helps other
+developers find EFC and keeps contributors motivated.
+
 ## Repository layout
 
 ```
@@ -137,3 +141,4 @@ Interactive scaffolder published as `create-efc-app`. Invoked with `npx create-e
 1. **Open a GitHub Discussion** — propose a feature or share a use case.
 2. **Upvote issues** — 👍 reactions influence prioritisation.
 3. **Submit a PR** — the fastest path from idea to shipping.
+4. **Star the repo** — ⭐ [stars](https://github.com/siggold/express-file-cluster) show us the project is worth investing in.
