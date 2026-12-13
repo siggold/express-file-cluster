@@ -11,6 +11,12 @@
 
 ---
 
+## CLI follow-ups
+
+- [x] Generate valid TypeScript identifiers for hyphenated task and middleware names (#57).
+
+---
+
 ## Phase 0 — Design & Planning
 
 - [x] Define core API (`ignite()` options, route + task conventions)
@@ -81,6 +87,8 @@
 - [ ] Cron/scheduled tasks (`schedule` option on `defineTask`) — Phase 2 (listed below)
 
 ### 1.7 CLI (`efc`)
+
+- [x] Development startup loads `.env` from project paths with spaces.
 
 - [x] `efc start dev` — spawns `node --watch` with `tsx`
 - [x] `efc start prod` — runs `dist/index.js`

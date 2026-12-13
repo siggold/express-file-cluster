@@ -11,6 +11,7 @@ efc start dev
 **Behaviour:**
 
 - Reads `.env` from the project root and injects variables into `process.env`. Variables already present in the environment take precedence.
+- Project directories may contain spaces. The development launcher preserves existing `NODE_OPTIONS` when adding its `.env` preload.
 - Defaults `NODE_ENV` to `'development'`. A `NODE_ENV` value in `.env` or in the parent environment overrides this default.
 - Locates the entry point by checking these paths in order:
   1. `src/index.ts`
