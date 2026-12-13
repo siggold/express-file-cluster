@@ -134,6 +134,23 @@ describe('createTestApp', () => {
     expect((await request(app).get('/docs')).status).toBe(404);
   });
 
+  it('does not import test or declaration files kept next to routes (#68)', async () => {
+    const boom = `throw new Error('imported a non-route file');`;
+    const app = await createTestApp({
+      basePath: '/t',
+      apiDir: fixture({
+        'users.js': `export const GET = (_req, res) => res.json({ ok: true });`,
+        'users.test.js': boom,
+        'users.spec.mjs': boom,
+        '__tests__/helper.js': boom,
+        'types.d.ts': 'export interface User { id: string }',
+      }),
+    });
+    expect((await request(app).get('/t/users')).body).toEqual({ ok: true });
+    expect((await request(app).get('/t/users.test')).status).toBe(404);
+    expect((await request(app).get('/t/types.d')).status).toBe(404);
+  });
+
   it('parses bodies/cookies and runs global, file and validation middleware in production order', async () => {
     const app = await createTestApp({
       globalMiddlewares: [

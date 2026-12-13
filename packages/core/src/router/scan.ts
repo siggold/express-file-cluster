@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { RouteEntry } from '../types.js';
 import { getLogger } from '../logger.js';
+import { IGNORED_DIR, isIgnoredSourceFile } from '../source-files.js';
 
 const ROUTE_FILE_RE = /\.(ts|js|mts|mjs|cts|cjs)$/;
 const DYNAMIC_SEGMENT_RE = /\[([^\]]+)\]/g;
@@ -141,8 +142,9 @@ export function scanDir(
   for (const item of items) {
     const fullPath = path.join(dir, item.name);
     if (item.isDirectory()) {
+      if (item.name === IGNORED_DIR) continue;
       entries.push(...scanDir(fullPath, base, maxDepth, _depth + 1));
-    } else if (ROUTE_FILE_RE.test(item.name)) {
+    } else if (ROUTE_FILE_RE.test(item.name) && !isIgnoredSourceFile(item.name)) {
       const relative = '/' + path.relative(base, fullPath).replace(/\\/g, '/');
       const segs = segmentsOf(relative);
       const pattern = buildPattern(segs);
