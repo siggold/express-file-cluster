@@ -6,6 +6,7 @@ mirrors this file — see `AGENTS.md` §5.
 
 ## Unreleased
 
+- Fix `.env` parsing keeping `export` prefixes and inline `# comments` in keys and values (`efc start dev`, `efc start prod`, `efc doctor`).
 - Fix task and middleware scaffolding for hyphenated names while preserving their filenames.
 - Fix `efc start dev` failing to load `.env` when the project path contains spaces.
 - Fix `efc doctor` rejecting JavaScript projects and treating optional database and JWT settings as errors.
