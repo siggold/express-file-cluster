@@ -4,6 +4,10 @@ All three packages (`express-file-cluster`, `create-efc-app`, `express-file-clus
 together under one version. Newest first. The public site's changelog (`client/index.html#changelog`)
 mirrors this file — see `AGENTS.md` §5.
 
+## Unreleased
+
+- Fix task and middleware scaffolding for hyphenated names while preserving their filenames.
+
 ## 0.12.1 — 2026-11-20
 
 - Include `.mjs` and `.mts` task files in `efc tasks` and skip directories.
