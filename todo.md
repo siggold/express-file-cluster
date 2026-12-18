@@ -90,6 +90,7 @@
 ### 1.7 CLI (`efc`)
 
 - [x] Development startup loads `.env` from project paths with spaces.
+- [x] `.env` parsing handles `export` prefixes, inline comments and quoted values the same way in dev, prod and doctor (#69).
 
 - [x] `efc start dev` — spawns `node --watch` with `tsx`
 - [x] `efc start prod` — runs `dist/index.js`

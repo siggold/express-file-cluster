@@ -4,7 +4,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import pc from 'picocolors';
-import { readEnvFile } from '../env.js';
+import { parseEnvLine, readEnvFile } from '../env.js';
 
 export function startCommand(): Command {
   const cmd = new Command('start');
@@ -47,19 +47,20 @@ const MARKER = '__EFC_DOTENV_KEYS__';
 const previouslyInjected = new Set((process.env[MARKER] ?? '').split(',').filter(Boolean));
 const injectedNow = [];
 
+// Same parser as readEnvFile (src/cli/env.ts), so \`efc start prod\` and the admin commands
+// read .env exactly like the dev server does.
+const parseEnvLine = ${parseEnvLine.toString()};
+
 const envFile = path.join(process.cwd(), '.env');
 if (fs.existsSync(envFile)) {
   for (const line of fs.readFileSync(envFile, 'utf8').split('\\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eq = trimmed.indexOf('=');
-    if (eq === -1) continue;
-    const key = trimmed.slice(0, eq).trim();
-    const raw = trimmed.slice(eq + 1).trim();
+    const entry = parseEnvLine(line);
+    if (!entry) continue;
+    const [key, value] = entry;
     // A key we injected on a previous restart is always safe to refresh; a key we've never
     // injected and that's already set is a real external env var, which still wins.
     if (previouslyInjected.has(key) || process.env[key] === undefined) {
-      process.env[key] = raw.replace(/^(['"])(.*)\\1$/, '$2');
+      process.env[key] = value;
       injectedNow.push(key);
     }
   }
