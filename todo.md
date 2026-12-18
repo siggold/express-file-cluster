@@ -40,6 +40,7 @@
 ### 1.2 File-Based Router
 
 - [x] Recursive `apiDir` scan → route map (`router/scan.ts`)
+- [x] Test (`*.test.*`, `*.spec.*`, `__tests__/`) and declaration (`*.d.ts`) files are not routes or tasks, matching `efc build prod` (#68)
 - [x] Static / index / dynamic segment resolution (`[param]` → `:param`)
 - [x] Method dispatching (uppercase export → HTTP verb)
 - [x] Auto `405` with `Allow` for unimplemented verbs, including methods outside the seven HTTP export names

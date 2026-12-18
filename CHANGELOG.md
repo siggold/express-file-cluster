@@ -9,6 +9,7 @@ mirrors this file — see `AGENTS.md` §5.
 - Fix task and middleware scaffolding for hyphenated names while preserving their filenames.
 - Fix `efc start dev` failing to load `.env` when the project path contains spaces.
 - Fix `efc doctor` rejecting JavaScript projects and treating optional database and JWT settings as errors.
+- Fix test files (`*.test.*`, `*.spec.*`, `__tests__/`) and declaration files (`*.d.ts`) inside `src/api` being loaded as routes, and declaration files being listed by `efc tasks`.
 
 ## 0.12.1 — 2026-11-20
 
