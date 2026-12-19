@@ -53,6 +53,20 @@ describe('efc tasks', () => {
     expect(heading).toBe('Background Tasks');
     expect(names.sort()).toEqual(['JsTask', 'MjsTask', 'MtsTask', 'TsTask']);
   });
+
+  it('leaves out declaration and test files (#68)', async () => {
+    for (const filename of [
+      'SendEmail.ts',
+      'types.d.ts',
+      'more.d.mts',
+      'SendEmail.test.ts',
+      'SendEmail.spec.mjs',
+    ]) {
+      fs.writeFileSync(path.join(tasksDir, filename), '');
+    }
+
+    expect(await listTasks()).toEqual(['Background Tasks', 'SendEmail']);
+  });
 });
 
 describe('efc doctor', () => {
