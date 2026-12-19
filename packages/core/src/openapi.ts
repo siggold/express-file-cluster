@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { Router, type Express, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -298,7 +299,7 @@ export async function generateOpenAPI(
       throw new Error('[EFC] OpenAPI apiDir must be an existing directory');
     routes = [];
     for (const route of scanDir(path.resolve(input))) {
-      const mod = (await import(route.filePath)) as Record<string, unknown>;
+      const mod = (await import(pathToFileURL(route.filePath).href)) as Record<string, unknown>;
       routes.push({
         ...route,
         methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].filter(

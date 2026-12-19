@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { context } from '@opentelemetry/api';
 import { injectTrace, extractTrace, type TraceCarrier } from '../tracing.js';
@@ -59,7 +60,7 @@ if (!isMainThread && parentPort && (workerData as { efcTask?: boolean })?.efcTas
 
   (async () => {
     try {
-      const mod = (await import(handlerPath)) as Record<string, unknown>;
+      const mod = (await import(pathToFileURL(handlerPath).href)) as Record<string, unknown>;
       const def = mod['default'] as TaskDefinition | undefined;
       if (!def || typeof def.handler !== 'function') {
         throw new Error(`[EFC] Thread runner: no valid task export in ${handlerPath}`);

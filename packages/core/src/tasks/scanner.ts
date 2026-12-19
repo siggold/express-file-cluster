@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { registerTask } from './index.js';
@@ -15,7 +16,7 @@ export async function scanTasks(tasksDir: string): Promise<void> {
     const taskName = path.basename(file, path.extname(file));
 
     try {
-      const mod = (await import(filePath)) as Record<string, unknown>;
+      const mod = (await import(pathToFileURL(filePath).href)) as Record<string, unknown>;
       const def = mod['default'] as TaskDefinition | undefined;
 
       if (!def || typeof def.handler !== 'function') {
