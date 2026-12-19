@@ -14,7 +14,7 @@ tasksDir/ResizeImage.ts       → name: "ResizeImage"
 tasksDir/jobs/DoWork.ts       → ERROR — scanTasks only reads top-level files
 ```
 
-`scanTasks` and `efc tasks` share top-level discovery for `.ts`, `.js`, `.mts`, and `.mjs` files. Only the runtime scanner imports the modules.
+`scanTasks` and `efc tasks` share top-level discovery for `.ts`, `.js`, `.mts`, and `.mjs` files, leaving out `*.test.*`, `*.spec.*` and `*.d.ts` / `*.d.mts` files. Only the runtime scanner imports the modules.
 
 ---
 

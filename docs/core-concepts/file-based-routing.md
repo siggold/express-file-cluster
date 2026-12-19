@@ -33,6 +33,8 @@ Catch-all paths are split into segments **before** each segment is URI-decoded o
 
 The scanner recognises `.ts`, `.js`, `.mts`, `.mjs`, `.cts`, and `.cjs`.
 
+Test and declaration files are not routes, so you can keep them next to the route they belong to: `*.test.*`, `*.spec.*`, anything under a `__tests__/` directory, and `*.d.ts` / `*.d.mts` / `*.d.cts` are skipped at runtime, by `efc routes` and by `createTestApp()`, the same files `efc build prod` leaves out.
+
 ---
 
 ## Route priority

@@ -139,7 +139,7 @@ const clusterEnabled = config.cluster ?? (process.env['NODE_ENV'] === 'productio
 - `config.cluster: true` → **ON** regardless of NODE_ENV
 - `config.cluster: false` → **OFF** regardless of NODE_ENV
 
-`efc start dev` sets `NODE_ENV=development` → clustering is automatically off in dev. The `.env` preload supports project paths with spaces and preserves existing `NODE_OPTIONS`.
+`efc start dev` sets `NODE_ENV=development` → clustering is automatically off in dev. The `.env` preload supports project paths with spaces and preserves existing `NODE_OPTIONS`. `.env` lines may use `export KEY=value`, inline `# comments` after whitespace, and quoted values.
 
 ## PostgreSQL prepared statements (M6)
 

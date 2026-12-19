@@ -76,3 +76,49 @@ describe('scanDir — ordering and catch-all patterns', () => {
     }
   });
 });
+
+describe('scanDir — files that are not routes (#68)', () => {
+  it('skips test, spec, __tests__ and declaration files and keeps every route', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { scanDir } = await import('../../router/scan.js');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'efc-scan-'));
+    const files = [
+      'index.ts',
+      'users.ts',
+      'users.test.ts',
+      'users.spec.mjs',
+      'types.d.ts',
+      'more.d.mts',
+      'legacy.d.cts',
+      'contest.ts',
+      'spec.ts',
+      'users/[id].ts',
+      'users/[id].test.js',
+      'docs/[...slug].ts',
+      '__tests__/users.ts',
+      'users/__tests__/helper.js',
+    ];
+    for (const f of files) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), '');
+    }
+    try {
+      expect(
+        scanDir(dir)
+          .map((r) => path.relative(dir, r.filePath).replace(/\\/g, '/'))
+          .sort(),
+      ).toEqual([
+        'contest.ts',
+        'docs/[...slug].ts',
+        'index.ts',
+        'spec.ts',
+        'users.ts',
+        'users/[id].ts',
+      ]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
