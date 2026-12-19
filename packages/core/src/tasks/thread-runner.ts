@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { context } from '@opentelemetry/api';
 import { injectTrace, extractTrace, type TraceCarrier } from '../tracing.js';
@@ -5,7 +6,6 @@ import { runWithContext } from '../context.js';
 import { Worker, workerData, parentPort, isMainThread } from 'node:worker_threads';
 import type { TaskDefinition } from '../types.js';
 import { enqueue, ENQUEUE_BRIDGE } from './index.js';
-import { pathToFileURL } from 'node:url';
 
 // `{ thread: true }` tasks run here, in a worker_thread. The task queue lives on the main
 // thread, so `enqueue()` inside the thread is bridged: the thread posts the call, the main

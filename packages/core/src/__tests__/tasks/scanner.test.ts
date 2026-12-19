@@ -1,11 +1,11 @@
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { scanTasks } from '../../tasks/scanner.js';
 import { taskRegistry } from '../../tasks/index.js';
-import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
 
 describe('scanTasks', () => {
   let tmpDir: string;
@@ -58,7 +58,7 @@ describe('scanTasks', () => {
     expect(taskRegistry.has('BrokenTask')).toBe(false);
   });
 
-    it.skipIf(!fs.existsSync(path.resolve(import.meta.dirname, '../../../dist/index.js')))(
+  it.skipIf(!fs.existsSync(path.resolve(import.meta.dirname, '../../../dist/index.js')))(
     'registers a task from a directory whose name contains # and spaces',
     () => {
       const root = fs.mkdtempSync(path.join(os.tmpdir(), 'efc-tasks #2-'));

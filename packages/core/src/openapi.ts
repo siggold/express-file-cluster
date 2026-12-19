@@ -1,10 +1,10 @@
+import { pathToFileURL } from 'node:url';
 import { Router, type Express, type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scanDir } from './router/scan.js';
 import type { MountedRoute, Validator } from './types.js';
 import { schemaFor } from './router/validate.js';
-import { pathToFileURL } from 'node:url';
 
 export type JSONSchema = boolean | Record<string, unknown>;
 export interface OpenAPIOptions {

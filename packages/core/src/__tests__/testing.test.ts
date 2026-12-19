@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -10,8 +12,6 @@ import { jwtVerify } from 'jose';
 import { createTestApp } from '../testing.js';
 import type * as AuthModule from '../auth/index.js';
 import { configureCache, closeCache } from '../cache/index.js';
-import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
 
 const dirs: string[] = [];
 const authPath = JSON.stringify(path.resolve(import.meta.dirname, '../auth/index.ts'));
@@ -209,7 +209,7 @@ export const POST = (req, res) => res.json({ body: req.body, cookie: req.cookies
     ).rejects.toThrow('not a directory');
     await expect(createTestApp({ apiDir: '' })).rejects.toThrow('nonempty apiDir');
   });
-    it.skipIf(!fs.existsSync(path.resolve(import.meta.dirname, '../../dist/testing.js')))(
+  it.skipIf(!fs.existsSync(path.resolve(import.meta.dirname, '../../dist/testing.js')))(
     'loads routes from a directory whose name contains # and spaces',
     () => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'efc-app #2-'));

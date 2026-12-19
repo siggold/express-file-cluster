@@ -1,10 +1,10 @@
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { registerTask } from './index.js';
 import { listTaskFiles } from './files.js';
 import { getLogger } from '../logger.js';
 import type { TaskDefinition } from '../types.js';
-import { pathToFileURL } from 'node:url';
 
 export async function scanTasks(tasksDir: string): Promise<void> {
   if (!fs.existsSync(tasksDir)) return;

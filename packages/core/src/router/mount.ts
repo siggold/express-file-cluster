@@ -1,11 +1,10 @@
+import { pathToFileURL } from 'node:url';
 import { asyncWrap } from '../middleware.js';
 import type { IRouter, RequestHandler } from 'express';
 import type { MountedRoute, RouteMeta, RouteEntry, RouteSchema } from '../types.js';
 import { schemaFor, validateRequest } from './validate.js';
 import { isUpgrade, websocketOnly, websocketHandler, type WebSocketHandler } from '../websocket.js';
-
 import { traceRoute } from '../tracing.js';
-import { pathToFileURL } from 'node:url';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 type HttpMethod = (typeof HTTP_METHODS)[number];
