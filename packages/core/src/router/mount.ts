@@ -1,9 +1,9 @@
+import { pathToFileURL } from 'node:url';
 import { asyncWrap } from '../middleware.js';
 import type { IRouter, RequestHandler } from 'express';
 import type { MountedRoute, RouteMeta, RouteEntry, RouteSchema } from '../types.js';
 import { schemaFor, validateRequest } from './validate.js';
 import { isUpgrade, websocketOnly, websocketHandler, type WebSocketHandler } from '../websocket.js';
-
 import { traceRoute } from '../tracing.js';
 
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
@@ -40,7 +40,7 @@ export async function mountRoutes(app: IRouter, routes: RouteEntry[]): Promise<M
   const mounted: MountedRoute[] = [];
 
   for (const route of routes) {
-    const mod = (await import(route.filePath)) as Record<string, unknown>;
+    const mod = (await import(pathToFileURL(route.filePath).href)) as Record<string, unknown>;
     const routeMiddlewares: RequestHandler[] = Array.isArray(mod['middlewares'])
       ? (mod['middlewares'] as RequestHandler[])
       : [];

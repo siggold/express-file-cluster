@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -224,4 +226,36 @@ export const POST = (req, res) => res.json({ body: req.body, cookie: req.cookies
     ).rejects.toThrow('not a directory');
     await expect(createTestApp({ apiDir: '' })).rejects.toThrow('nonempty apiDir');
   });
+  it.skipIf(!fs.existsSync(path.resolve(import.meta.dirname, '../../dist/testing.js')))(
+    'loads routes from a directory whose name contains # and spaces',
+    () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'efc-app #2-'));
+      dirs.push(dir);
+      fs.writeFileSync(
+        path.join(dir, 'users.mjs'),
+        `export const GET = (_req, res) => res.json({ ok: true });`,
+      );
+
+      const testingUrl = pathToFileURL(
+        path.resolve(import.meta.dirname, '../../dist/testing.js'),
+      ).href;
+      const script = `
+        import { createTestApp } from ${JSON.stringify(testingUrl)};
+        const app = await createTestApp({ apiDir: ${JSON.stringify(dir)} });
+        const server = app.listen(0);
+        try {
+          const { port } = server.address();
+          const res = await fetch(\`http://127.0.0.1:\${port}/v1/api/users\`);
+          console.log(JSON.stringify({ status: res.status, body: await res.json() }));
+        } finally {
+          server.close();
+        }
+      `;
+      const out = execFileSync(process.execPath, ['--input-type=module'], {
+        input: script,
+        encoding: 'utf8',
+      });
+      expect(JSON.parse(out.trim())).toEqual({ status: 200, body: { ok: true } });
+    },
+  );
 });
