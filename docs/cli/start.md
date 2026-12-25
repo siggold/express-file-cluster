@@ -64,7 +64,7 @@ efc build prod
   efc.config.ts           → dist/efc.config.js
   ```
 
-  Files are not bundled: routes and tasks are discovered by scanning the filesystem at runtime, so each one must exist in `dist/` as its own file. Test files (`*.test.*`, `__tests__/`) are skipped.
+  Files are not bundled: routes and tasks are discovered by scanning the filesystem at runtime, so each one must exist in `dist/` as its own file. Every scanner-supported extension (`.ts`, `.mts`, `.cts`, `.js`, `.mjs`, `.cjs`) is emitted, including imported CommonJS helpers. Test files (`*.test.*`, `__tests__/`) and declaration files (`*.d.ts`, `*.d.mts`, `*.d.cts`) are skipped.
 - Output format follows `package.json` `"type"` — ESM for `"module"`, CommonJS otherwise.
 - If the project has its own `tsup.config.*`, that config is used instead.
 
