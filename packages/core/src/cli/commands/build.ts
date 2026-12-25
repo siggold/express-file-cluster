@@ -37,37 +37,63 @@ function findBin(name: string): string {
 // duplicate shared modules like models). Instead every source file is transpiled 1:1:
 // src/api/users.ts → dist/src/api/users.js, with efc.config.ts → dist/efc.config.js.
 // tsup's CLI can't turn bundling off, so the config is generated per build.
-function writeAppTsupConfig(cwd: string): string {
+function hasCjsSources(dir: string): boolean {
+  if (!fs.existsSync(dir)) return false;
+  for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (item.isDirectory()) {
+      if (item.name !== '__tests__' && hasCjsSources(path.join(dir, item.name))) return true;
+    } else if (
+      /\.(cts|cjs)$/.test(item.name) &&
+      !/\.d\.cts$/.test(item.name) &&
+      !/\.test\./.test(item.name)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function writeAppTsupConfigs(cwd: string): string[] {
   const pkgPath = path.join(cwd, 'package.json');
   const isEsm =
     fs.existsSync(pkgPath) &&
     (JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as { type?: string }).type === 'module';
-  const entry = [
-    'src/**/*.{ts,mts,js,mjs}',
-    ...['efc.config.ts', 'efc.config.js'].filter((f) => fs.existsSync(path.join(cwd, f))),
-    '!src/**/*.d.ts',
-    '!src/**/*.test.*',
-    '!src/**/__tests__/**',
-  ];
-  const config = `export default {
+  const exclusions = ['!src/**/*.d.{ts,mts,cts}', '!src/**/*.test.*', '!src/**/__tests__/**'];
+  const render = (entry: string[], format: string, clean: boolean, cjsExtension = false) =>
+    `export default {
   entry: ${JSON.stringify(entry)},
   outDir: 'dist',
-  format: ['${isEsm ? 'esm' : 'cjs'}'],
+  format: ['${format}'],
   bundle: false,
   splitting: false,
-  clean: true,
+  clean: ${clean},
   sourcemap: true,
   platform: 'node',
-  target: 'node18',
+  target: 'node18',${cjsExtension ? "\n  outExtension: () => ({ js: '.cjs' })," : ''}
   esbuildOptions(options) {
     options.outbase = '.';
   },
 };
 `;
-  const configPath = path.join(cwd, 'node_modules', '.cache', 'efc', 'tsup.config.mjs');
-  fs.mkdirSync(path.dirname(configPath), { recursive: true });
-  fs.writeFileSync(configPath, config);
-  return configPath;
+  const cacheDir = path.join(cwd, 'node_modules', '.cache', 'efc');
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const mainEntry = [
+    'src/**/*.{ts,mts,js,mjs}',
+    ...['efc.config.ts', 'efc.config.js'].filter((f) => fs.existsSync(path.join(cwd, f))),
+    ...exclusions,
+  ];
+  const mainPath = path.join(cacheDir, 'tsup.config.mjs');
+  fs.writeFileSync(mainPath, render(mainEntry, isEsm ? 'esm' : 'cjs', true));
+  const configs = [mainPath];
+  // .cts/.cjs sources are emitted as .cjs in a second, sequential pass: the
+  // scanner accepts them, and require('./helper.cjs') keeps resolving because
+  // the helper keeps its .cjs name instead of becoming .js.
+  if (hasCjsSources(path.join(cwd, 'src'))) {
+    const cjsPath = path.join(cacheDir, 'tsup.cjs.config.mjs');
+    fs.writeFileSync(cjsPath, render(['src/**/*.{cts,cjs}', ...exclusions], 'cjs', false, true));
+    configs.push(cjsPath);
+  }
+  return configs;
 }
 
 function hasTsupConfig(): boolean {
@@ -121,10 +147,10 @@ function copyJsProject(cwd: string): void {
 }
 
 function transpile(): void {
-  let tsupArgs: string[];
+  let tsupArgSets: string[][];
   const cwd = process.cwd();
   if (hasTsupConfig()) {
-    tsupArgs = [];
+    tsupArgSets = [[]];
   } else {
     const hasTs = fs.existsSync(path.join(cwd, 'src', 'index.ts'));
     if (!hasTs && !fs.existsSync(path.join(cwd, 'src', 'index.js'))) {
@@ -136,15 +162,20 @@ function transpile(): void {
       copyJsProject(cwd);
       return;
     }
-    tsupArgs = ['--config', writeAppTsupConfig(cwd)];
+    tsupArgSets = writeAppTsupConfigs(cwd).map((config) => ['--config', config]);
   }
 
-  const tsup = spawn(findBin('tsup'), tsupArgs, { stdio: 'inherit' });
-  tsup.on('exit', (tsupCode) => {
-    if (tsupCode === 0) {
-      console.log(pc.green('[EFC] Build complete → dist/'));
-    } else {
-      process.exit(tsupCode ?? 1);
-    }
-  });
+  const runTsup = (index: number): void => {
+    const tsup = spawn(findBin('tsup'), tsupArgSets[index]!, { stdio: 'inherit' });
+    tsup.on('exit', (tsupCode) => {
+      if (tsupCode !== 0) {
+        process.exit(tsupCode ?? 1);
+      } else if (index + 1 < tsupArgSets.length) {
+        runTsup(index + 1);
+      } else {
+        console.log(pc.green('[EFC] Build complete → dist/'));
+      }
+    });
+  };
+  runTsup(0);
 }
